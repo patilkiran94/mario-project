@@ -2,7 +2,7 @@ pipeline {
   agent any
   environment {
     ARGOCD_PASS = credentials('argocd-creds')
-    ARGOCD_SERVER = "10.51.5.134:<ARGOCD_PORT>"
+    ARGOCD_SERVER = "10.51.5.134:30652"
   }
   stages {
     stage('Checkout') {
