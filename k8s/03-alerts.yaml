@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mario-alerts
+  namespace: mario
+spec:
+  groups:
+    - name: mario
+      rules:
+        - alert: MarioNoReadyPods
+          expr: sum(kube_pod_status_ready{namespace="mario",condition="true"}) < 1 or absent(kube_pod_status_ready{namespace="mario",condition="true"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No ready Mario pods"
+        - alert: MarioRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="mario"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Mario pod is restarting repeatedly"
