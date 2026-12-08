@@ -1,17 +1,25 @@
 pipeline {
   agent any
+  environment {
+    ARGOCD_PASS = credentials('argocd-creds')
+    ARGOCD_SERVER = "10.51.5.134:<ARGOCD_PORT>"
+  }
   stages {
     stage('Checkout') {
       steps { checkout scm }
     }
-    stage('Apply manifests') {
+    stage('Validate manifests') {
       steps {
-        sh 'kubectl apply -f k8s/'
+        sh 'kubectl apply --dry-run=client -f k8s/'
       }
     }
-    stage('Rollout check') {
+    stage('Trigger ArgoCD sync') {
       steps {
-        sh 'kubectl rollout status deploy/mario -n mario --timeout=120s'
+        sh '''
+          argocd login $ARGOCD_SERVER --username admin --password "$ARGOCD_PASS" --insecure
+          argocd app sync mario
+          argocd app wait mario --health --timeout 120
+        '''
       }
     }
     stage('Smoke test') {
@@ -21,7 +29,7 @@ pipeline {
     }
   }
   post {
-    success { echo "Mario manifests applied and healthy" }
+    success { echo "Mario manifests validated and synced via ArgoCD" }
     failure { echo "Pipeline failed — check the stage logs above" }
   }
 }
